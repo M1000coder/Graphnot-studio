@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GraphNote Studio — free connected notes, graph, canvas, bases</title>
+<meta name="description" content="Free open-source connected-notes studio: Markdown vault in your browser, wikilinks, backlinks, interactive graph, canvas, bases, tasks, calendar, daily notes, templates, Obsidian-compatible import/export. MIT, local-first, offline PWA.">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+</head>
+<body data-theme="dark">
+<header id="topbar">
+  <div class="brand">🕸️ <strong>GraphNote Studio</strong> <span class="muted">free connected notes · local-first · MIT</span></div>
+  <div class="top-actions">
+    <button id="btnQuick" title="Quick switcher (Ctrl/Cmd+K)">⌘K Open</button>
+    <button id="btnCommands" title="Command palette (Ctrl/Cmd+P)">⌘P Commands</button>
+    <button id="btnBookmark" title="Bookmark current note">⭐</button>
+    <button id="btnSlides" title="Present current note as slides">▶ Slides</button>
+    <button id="btnRecord" title="Record audio into note">🎙 Record</button>
+    <button id="btnWeb" title="Web viewer">🌍 Web</button>
+    <button id="btnDaily" title="Daily note (Ctrl/Cmd+D)">📅 Today</button>
+    <button id="btnGraph" title="Graph (Ctrl/Cmd+G)">🕸️ Graph</button>
+    <button id="btnCanvas">🎨 Canvas</button>
+    <button id="btnBases">🗄️ Bases</button>
+    <button id="btnTasks">✅ Tasks</button>
+    <button id="btnAI">🤖 AI</button>
+    <button id="btnHistory">🕘 History</button>
+    <button id="btnPublish">🌐 Publish</button>
+    <button id="btnClipper">✂️ Clipper</button>
+    <button id="btnSettings">⚙️ Settings</button>
+    <button id="btnSidebar" class="mobile-only">☰ Notes</button>
+    <select id="themeSel" title="Theme">
+      <option value="dark">Dark</option><option value="light">Light</option>
+      <option value="sepia">Sepia</option><option value="forest">Forest</option>
+      <option value="ocean">Ocean</option><option value="sunset">Sunset</option><option value="mono">Mono</option>
+    </select>
+  </div>
+</header>
+
+<div id="layout">
+  <aside id="sidebar">
+    <div class="side-tools">
+      <button id="btnNewNote" title="New note (Ctrl/Cmd+N)">＋ Note</button>
+      <button id="btnNewFolder">＋ Folder</button>
+      <button id="btnTemplate">🧩 Template</button>
+    </div>
+    <input id="searchBox" type="search" placeholder="Search: tag:x path:y prop:status=active -exclude &quot;phrase&quot; OR">
+    <div id="searchResults"></div>
+    <div id="fileTree"></div>
+    <div class="side-section"><h3>⭐ Bookmarks</h3><div id="bookmarkList"></div>
+      <button id="btnBookmarkSearch">＋ Bookmark current search</button></div>
+    <div class="side-section"><h3>🏷️ Tags</h3><div id="tagCloud"></div></div>
+    <div class="side-section"><h3>🗄️ Vault</h3>
+      <div id="vaultStats" class="muted small"></div>
+      <div class="stack">
+        <button id="btnImport">⬆ Import ZIP / .md / HTML / CSV / JSON</button>
+        <input id="importFile" type="file" accept=".zip,.md,.markdown,.txt,.canvas,.html,.htm,.csv,.json,.base" multiple hidden>
+        <button id="btnExport">⬇ Export vault ZIP</button>
+        <button id="btnAttach">📎 Attach image / PDF / audio</button>
+        <input id="attachFile" type="file" accept="image/*,audio/*,video/*,application/pdf" hidden>
+        <button id="btnPlugins">🧩 Extensions</button>
+        <button id="btnHelp">⌨️ Shortcuts &amp; help</button>
+      </div>
+      <p class="muted small">Your vault lives in this browser (localStorage). Export a ZIP regularly — it opens in Obsidian and any Markdown tool. Nothing uploads.</p>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="tabsBar"></div>
+    <div id="noteHead">
+      <input id="noteTitle" placeholder="Note title">
+      <span id="noteMeta" class="muted small"></span>
+      <span class="spacer"></span>
+      <button id="btnModeEdit">✏️ Edit</button>
+      <button id="btnModeSplit">◧ Split</button>
+      <button id="btnModeRead">👁 Read</button>
+      <button id="btnModeLive">⚡ Live</button>
+      <button id="btnSplitPane">◫ Split pane</button>
+      <select id="pane2Sel" class="hidden" title="Second pane note"></select>
+      <button id="btnRename">Rename</button>
+      <button id="btnDelete">🗑</button>
+    </div>
+    <div id="findBar" class="hidden row">
+      <input id="findInput" placeholder="Find in note…">
+      <input id="replaceInput" placeholder="Replace with…">
+      <label><input id="findRegex" type="checkbox"> regex</label>
+      <button id="btnFindReplace">Replace all</button>
+      <button id="btnFindClose">✕</button>
+      <span id="findCount" class="muted small"></span>
+    </div>
+    <div id="editorWrap">
+      <textarea id="editor" spellcheck="false" placeholder="# Start writing… link notes with [[Wikilinks]], tag with #tags, tasks with - [ ]"></textarea>
+      <article id="preview"></article>
+      <article id="livePreview" class="hidden"></article>
+      <article id="pane2" class="hidden"></article>
+    </div>
+    <section id="viewGraph" class="view hidden">
+      <div class="view-tools">
+        <strong>Graph</strong>
+        <label><input type="radio" name="graphScope" value="global" checked> Global</label>
+        <label><input type="radio" name="graphScope" value="local"> Local (current note)</label>
+        <label>Depth <input id="graphDepth" type="number" min="1" max="4" value="2" style="width:3.5em"></label>
+        <input id="graphFilter" placeholder="Filter #tag or text">
+        <label><input id="graphOrphans" type="checkbox" checked> Orphans</label>
+        <label>Group <select id="graphGroupBy"><option value="">None</option><option value="folder">Folder</option><option value="tag">Tag</option><option value="status">Status</option></select></label>
+        <select id="graphGroupPick"><option value="">All groups</option></select>
+        <label>Max <input id="graphMax" type="number" min="20" max="5000" value="600" style="width:5em"></label>
+        <span class="muted small">drag · pinch/scroll zoom · pan · tap node opens</span>
+        <div id="graphLegend" class="row small"></div>
+      </div>
+      <canvas id="graphCanvas"></canvas>
+    </section>
+    <section id="viewCanvas" class="view hidden">
+      <div class="view-tools">
+        <strong>Canvas</strong>
+        <button id="btnCardNote">＋ Note card</button>
+        <button id="btnCardText">＋ Text card</button>
+        <button id="btnCardGroup">▦ Group</button>
+        <button id="btnCardLink">🌐 Link card</button>
+        <button id="btnCardMedia">🖼 Media card</button>
+        <button id="btnCanvasZoomOut">−</button><button id="btnCanvasZoomIn">＋</button>
+        <button id="btnCardConnect">🔗 Connect mode</button>
+        <button id="btnCanvasExport">⬇ .canvas</button>
+        <button id="btnCanvasImport">⬆ .canvas</button>
+        <input id="canvasFile" type="file" accept=".canvas,.json" hidden>
+        <span class="muted small">drag cards · double-click card opens note · Obsidian .canvas compatible</span>
+      </div>
+      <div id="canvasBoard"><svg id="canvasEdges"></svg></div>
+    </section>
+    <section id="viewBases" class="view hidden">
+      <div class="view-tools">
+        <strong>Bases</strong>
+        <input id="baseWhere" placeholder="Where: status = active · rating &gt;= 4 · title contains graph">
+        <input id="baseTag" placeholder="#tag" style="width:8em">
+        <select id="baseSort"><option value="">Sort…</option><option>title</option><option>words</option><option>links</option><option>backlinks</option><option>status</option><option>rating</option><option>date</option></select>
+        <button id="btnBaseRun">Run</button>
+        <select id="baseView"><option value="table">Table</option><option value="cards">Cards</option><option value="gallery">Gallery</option></select>
+        <input id="baseGroup" placeholder="Group by status…" style="width:10em">
+        <input id="baseFormula" placeholder="Formula: score = rating * 2" style="width:14em">
+        <input id="baseSummary" placeholder="Summary field: rating" style="width:10em">
+        <button id="btnBaseCsv">⬇ CSV</button>
+        <button id="btnBaseExport">⬇ .base</button>
+        <button id="btnBaseImport">⬆ .base</button>
+        <input id="baseFile" type="file" accept=".base,.yaml,.yml,.txt" hidden>
+      </div>
+      <div id="baseOut"></div>
+    </section>
+    <section id="viewTasks" class="view hidden">
+      <div class="view-tools"><strong>Tasks &amp; calendar</strong>
+        <button id="btnCalPrev">←</button><span id="calLabel"></span><button id="btnCalNext">→</button>
+        <span class="muted small">- [ ] task 📅 2026-12-20 · click a day for its daily note</span>
+      </div>
+      <div id="calendar"></div>
+      <div id="taskList"></div>
+    </section>
+    <section id="viewAI" class="view hidden">
+      <div class="view-tools"><strong>AI assistant (optional, free routes)</strong></div>
+      <p class="muted">Local mode needs no key and no network: extractive summary + related-note suggestions from tags/links/words.
+      Optional: connect a free OpenAI-compatible endpoint (OpenRouter <code>:free</code> models, Ollama local, FreeLLMAPI local). Your key stays in memory only, is never stored or exported, and only the current note is sent when you press a button.</p>
+      <div class="row">
+        <button id="btnAiLocal">✨ Local summary + related</button>
+        <button id="btnAiLink">🔗 Suggest links</button>
+      </div>
+      <details><summary>Free AI endpoint (optional)</summary>
+        <div class="stack">
+          <input id="aiEndpoint" placeholder="https://openrouter.ai/api/v1/chat/completions  ·  http://localhost:11434/v1/chat/completions">
+          <input id="aiModel" placeholder="model (e.g. openrouter/free · llama3.1)">
+          <input id="aiKey" type="password" placeholder="API key (memory only, optional for local)">
+          <div class="row"><button id="btnAiRemote">🤖 Ask AI about this note</button><span id="aiStatus" class="muted small"></span></div>
+        </div>
+      </details>
+      <div id="aiOut"></div>
+    </section>
+  <section id="viewHistory" class="view hidden">
+      <div class="view-tools"><strong>Version history</strong>
+        <button id="btnSnapshot">📸 Snapshot now</button>
+        <span class="muted small">Snapshots stay in this browser. Restore replaces the vault — export first if unsure.</span></div>
+      <div id="historyOut"></div>
+    </section>
+    <section id="viewPublish" class="view hidden">
+      <div class="view-tools"><strong>Publish + web clipper</strong></div>
+      <p class="muted">Export a standalone HTML site of the whole vault (no tracking, works offline, host anywhere free).
+      Drag the clipper bookmarklet to your bookmarks bar, select text on any page, click it — the clip lands here as a note.</p>
+      <div class="row">
+        <button id="btnPublishHtml">⬇ Publish vault as HTML</button>
+        <a id="clipperLink" href="#" class="buttonlike">✂️ GraphNote Clipper (drag me)</a>
+        <button id="btnClipPaste">📋 Paste clip JSON</button>
+      </div>
+      <div id="publishOut"></div>
+    </section>
+  </main>
+
+  <aside id="rightbar">
+    <div class="side-section"><h3>🧭 Outline</h3><div id="outline"></div></div>
+    <div class="side-section"><h3>🔗 Outgoing links</h3><div id="outgoing"></div></div>
+    <div class="side-section"><h3>↩ Backlinks</h3><div id="backlinks"></div></div>
+    <div class="side-section"><h3>⚠️ Unresolved</h3><div id="unresolved"></div></div>
+    <div class="side-section"><h3>🧬 Properties</h3><div id="props"></div></div>
+    <div class="side-section"><h3>✨ Related</h3><div id="related"></div></div>
+    <div class="side-section"><h3>💬 Unlinked mentions</h3><div id="unlinked"></div></div>
+    <div class="side-section"><h3>📝 Footnotes</h3><div id="footnotes"></div></div>
+  </aside>
+</div>
+
+<div id="quickSwitcher" class="modal hidden">
+  <div class="modal-box">
+    <input id="quickInput" placeholder="Open note… (type to filter, Enter to open/create)">
+    <div id="quickList"></div>
+  </div>
+</div>
+<div id="helpModal" class="modal hidden">
+  <div class="modal-box wide">
+    <h2>GraphNote Studio — help</h2>
+    <div id="helpBody"></div>
+    <button id="btnHelpClose">Close</button>
+  </div>
+</div>
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-box wide">
+    <h2>⚙️ Settings — themes, CSS, built-in plugins</h2>
+    <h3>Custom CSS (sanitized, stored locally)</h3>
+    <textarea id="customCss" rows="6" placeholder="#preview{font-size:1.1em} .card{border-radius:20px}"></textarea>
+    <div class="row"><button id="btnCssApply">Apply CSS</button><button id="btnCssClear">Clear</button></div>
+    <h3>Core plugins (toggle)</h3><div id="corePlugins" class="row"></div>
+    <h3>Built-in plugins</h3><div id="builtinPlugins" class="row"></div>
+    <h3>File recovery</h3>
+    <label><input id="recoveryToggle" type="checkbox" checked> Auto-snapshot every
+    <input id="recoveryMins" type="number" min="1" max="120" value="5" style="width:4em"> minutes (if changed)</label>
+    <h3>Daily notes</h3>
+    <div class="row"><input id="dailyFolder" placeholder="Daily folder (Daily)">
+    <input id="dailyFormat" placeholder="Template in Templates/Daily template.md"></div>
+    <h3>Quick tools</h3>
+    <div class="row">
+      <button id="btnRandom">🎲 Random note</button>
+      <button id="btnPomodoro">🍅 Pomodoro 25:00</button>
+      <button id="btnKanban">📋 Kanban</button>
+      <button id="btnFlash">🃏 Flashcards</button>
+      <button id="btnWordCount">🔢 Word count</button>
+      <button id="btnUnique">🕐 Unique note</button>
+      <button id="btnMerge">🔀 Merge note</button>
+      <button id="btnSplitNote">✂ Split at heading</button>
+      <button id="btnWorkspaces">🗂 Workspaces</button>
+      <button id="btnPropertiesView">🧬 Properties view</button>
+      <button id="btnTagsView">🏷 Tags view</button>
+      <button id="btnRenameTag">🏷 Rename tag</button>
+      <button id="btnMaps">🗺 Map view</button>
+      <button id="btnFind">🔍 Find &amp; replace</button>
+    </div>
+    <div id="settingsOut"></div>
+    <button id="btnSettingsClose">Close</button>
+  </div>
+</div>
+<div id="panelModal" class="modal hidden"><div class="modal-box wide">
+  <h2 id="panelTitle">Panel</h2><div id="panelBody"></div>
+  <button id="btnPanelClose">Close</button></div></div>
+<div id="slidesOverlay" class="hidden">
+  <div id="slideBody"></div>
+  <div class="row" style="justify-content:center">
+    <button id="btnSlidePrev">← Prev</button><span id="slideCount"></span>
+    <button id="btnSlideNext">Next →</button><button id="btnSlideClose">✕ Close</button>
+  </div>
+</div>
+<div id="pagePreview" class="hidden"></div>
+<nav id="mobileNav">
+  <button data-mnav="notes">☰<span>Notes</span></button>
+  <button data-mnav="editor">✏️<span>Edit</span></button>
+  <button data-mnav="graph">🕸️<span>Graph</span></button>
+  <button data-mnav="daily">📅<span>Today</span></button>
+  <button data-mnav="tasks">✅<span>Tasks</span></button>
+</nav>
+<style id="userCss"></style>
+<div id="toast"></div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
