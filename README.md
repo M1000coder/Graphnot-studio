@@ -46,13 +46,14 @@ Open `index.html` in a browser, or enable GitHub Pages (Settings → Pages → `
 
 [Start here](START_HERE.md) · [Features](docs/FEATURES.md) · [Import/export](docs/IMPORT_EXPORT.md) · [GitHub sync](docs/GITHUB_SYNC.md) · [Extensions API](docs/PLUGINS_API.md) · [AI](docs/AI.md) · [Performance](docs/PERFORMANCE.md) · [Comparison](docs/COMPARISON.md)
 
+
 ## Tests
 
 ```bash
 node tests/core.test.js
 ```
 
-MIT licence. No personal data, no tracking, no uploads by default.
+No personal data, no tracking, no uploads by default.
 
 ## v3 — core-plugin parity
 
